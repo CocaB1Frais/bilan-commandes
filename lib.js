@@ -135,12 +135,13 @@ function clientScore(s) {
   const { recentOrders = 0, recentCancelled = 0, refundedAmount = 0 } = s;
   const c = s.cancelled / s.orders, r = s.refunded / s.orders, rv = s.spent ? refundedAmount / s.spent : 0;
   const pct = v => (v * 100).toFixed(1).replace('.', ',') + ' %';
+  const num = v => Math.round(v).toLocaleString('fr-FR').replace(/\s/g, ' '); // "5 327" avec une espace insécable normale
   const yrs = Math.max(0, s.years);
   const f = (label, pts, detail) => ({ label, pts: Math.round(pts) || 0, detail }); // || 0 : évite d'afficher "-0"
   const factors = [
     f('Ancienneté', Math.min(12, yrs * 2), yrs >= 1 ? `Client depuis ${Math.floor(yrs)} an(s).` : 'Compte récent (moins d\'un an d\'historique).'),
     f('Volume', Math.min(12, s.orders / 10), `${s.orders} commandes au total.`),
-    f('Dépenses', Math.min(10, s.spent / 600), `${Math.round(s.spent)} € dépensés (hors annulées).`),
+    f('Dépenses', Math.min(10, s.spent / 600), `${num(s.spent)} € dépensés (hors annulées).`),
     f('Activité récente', recentOrders >= 6 ? 6 : recentOrders >= 1 ? 3 : 0,
       recentOrders ? `${recentOrders} commande(s) sur les 12 derniers mois.` : 'Aucune commande sur les 12 derniers mois.'),
     f('Fiabilité', c < 0.03 && r < 0.05 ? 5 : 0, c < 0.03 && r < 0.05 ? 'Très peu d\'annulations et de retours.' : 'Bonus réservé aux comptes avec moins de 3 % d\'annulations et 5 % de retours.'),
@@ -151,7 +152,7 @@ function clientScore(s) {
     f('Taux de retour', -Math.min(25, Math.max(0, r - 0.05) * 300),
       `${s.refunded} retournée(s)/remboursée(s), soit ${pct(r)}${r <= 0.05 ? ' : faible.' : ' : le critère le plus surveillé.'}`),
     f('Montant remboursé', -Math.min(10, Math.max(0, rv - 0.15) * 40),
-      `${Math.round(refundedAmount)} € remboursés, soit ${pct(rv)} des dépenses${rv <= 0.15 ? '.' : ' (au-delà de 15 %, ça pèse).'}`),
+      `${num(refundedAmount)} € remboursés, soit ${pct(rv)} des dépenses${rv <= 0.15 ? '.' : ' (au-delà de 15 %, ça pèse).'}`),
   ];
   const x = Math.max(0, Math.min(100, 50 + factors.reduce((t, k) => t + k.pts, 0)));
   const label = x >= 80 ? 'Excellent client' : x >= 65 ? 'Bon client' : x >= 45 ? 'Client moyen' : 'Client à surveiller';

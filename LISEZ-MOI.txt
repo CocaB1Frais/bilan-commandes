@@ -10,7 +10,7 @@ INSTALLER SUR FIREFOX
 ---------------------
 1. Tape about:debugging#/runtime/this-firefox dans la barre d'adresse.
 2. Clique "Charger un module complémentaire temporaire...".
-3. Choisis le fichier Bilan-Commandes-v1.3.zip (pas besoin de le décompresser).
+3. Choisis le fichier Bilan-Commandes-v1.3.1.zip (pas besoin de le décompresser).
    Attention : Firefox l'enlève quand tu le fermes, il faudra refaire ces étapes.
 
 INSTALLER SUR CHROME / EDGE / BRAVE

@@ -73,6 +73,8 @@ assert.ok(pts({ ...base, refundedAmount: 1500 }, 'Montant remboursé') < 0, 'mon
 // Le score est bien 50 + la somme des points affichés.
 const sc = L.clientScore(base);
 assert.strictEqual(sc.score, Math.max(0, Math.min(100, 50 + sc.factors.reduce((t, k) => t + k.pts, 0))));
+// Montants lisibles dans le détail : séparateur des milliers = espace insécable normale.
+assert.strictEqual(L.clientScore({ ...base, spent: 5327.22 }).factors[2].detail, '5 327 € dépensés (hors annulées).');
 // Profils extrêmes.
 const good = L.clientScore({ orders: 300, cancelled: 3, refunded: 6, spent: 9000, years: 10, refundedAmount: 200, recentOrders: 30 });
 const bad = L.clientScore({ orders: 50, cancelled: 10, refunded: 15, spent: 900, years: 1, refundedAmount: 400, recentOrders: 2, recentCancelled: 6 });
