@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Bilan Commandes Amazon & Cdiscount",
+  "version": "1.3",
+  "description": "Compte toutes tes commandes, le total dépensé, les annulations et remboursements. Les données restent sur ton PC.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.amazon.fr/*", "https://*.cdiscount.com/*"],
+  "action": { "default_popup": "popup.html", "default_title": "Bilan Commandes" },
+  "background": { "service_worker": "background.js", "scripts": ["lib.js", "background.js"] },
+  "browser_specific_settings": { "gecko": { "id": "bilan-commandes@local", "strict_min_version": "121.0" } },
+  "content_scripts": [
+    {
+      "matches": ["https://www.amazon.fr/*", "https://*.cdiscount.com/*"],
+      "js": ["lib.js", "widget.js", "content.js"]
+    }
+  ]
+}

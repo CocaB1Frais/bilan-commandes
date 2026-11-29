@@ -1,0 +1,40 @@
+BILAN COMMANDES - Amazon.fr (et Cdiscount, en test)
+====================================================
+
+Compte toutes tes commandes Amazon.fr (toutes les années), le total dépensé,
+les annulations, les remboursements (y compris ceux encore en attente) et donne
+une note "client" estimée sur 100. Tout reste sur ton ordinateur : rien n'est
+envoyé ailleurs qu'à Amazon lui-même.
+
+INSTALLER SUR FIREFOX
+---------------------
+1. Tape about:debugging#/runtime/this-firefox dans la barre d'adresse.
+2. Clique "Charger un module complémentaire temporaire...".
+3. Choisis le fichier Bilan-Commandes-v1.3.zip (pas besoin de le décompresser).
+   Attention : Firefox l'enlève quand tu le fermes, il faudra refaire ces étapes.
+
+INSTALLER SUR CHROME / EDGE / BRAVE
+-----------------------------------
+1. Décompresse le zip dans un dossier que tu gardes (ne le supprime pas ensuite).
+2. Va sur chrome://extensions (ou edge://extensions), active "Mode développeur".
+3. Clique "Charger l'extension non empaquetée" et choisis ce dossier.
+   Celle-ci reste installée même après fermeture du navigateur.
+
+UTILISER
+--------
+1. Connecte-toi sur amazon.fr.
+2. Clique le bouton "Analyser mes commandes" en bas à droite de n'importe quelle
+   page Amazon (ou l'icône de l'extension > "Analyser mes commandes Amazon").
+3. Laisse l'onglet ouvert : environ 1 minute la première fois, quelques secondes ensuite.
+
+Si le bouton n'apparaît pas : actualise la page (F5). Sur Firefox, clique l'icône
+de l'extension : s'il y a un bouton orange "Autoriser l'accès", clique-le.
+
+À SAVOIR
+--------
+- La note sur 100 est une estimation faite par l'extension, pas la vraie note
+  interne d'Amazon (qui n'est pas publique).
+- Les commandes payées par chèque-cadeau apparaissent à 0,00 € chez Amazon :
+  l'extension va chercher leur vrai prix.
+- Un remboursement partiel (un seul article d'une commande) peut ne pas être compté.
+- Si Amazon change son site, l'extension peut cesser de fonctionner.
