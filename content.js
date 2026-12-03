@@ -1,9 +1,15 @@
 // Injecté sur amazon.fr et cdiscount.com : widget "Bilan commandes" sur la page des commandes.
 (() => {
+  if (window.__bilanLoaded) return; // favori touché deux fois
+  window.__bilanLoaded = true;
+  // Favori Safari (favori.js) : pas d'extension, le code tourne sur la page où on l'a lancé, sans naviguer.
+  const FAVORI = !!window.__bilanFavori;
   const SITE = location.hostname.includes('amazon') ? 'amazon' : 'cdiscount';
-  const onOrders = SITE === 'amazon'
+  const onOrders = FAVORI || (SITE === 'amazon'
     ? /your-orders|order-history/.test(location.pathname)
-    : location.hostname.startsWith('clients.') || /commande|order/i.test(location.href);
+    : location.hostname.startsWith('clients.') || /commande|order/i.test(location.href));
+  // Téléphone : écran tactile ET petit écran physique (marche aussi si le site est en "version ordinateur").
+  const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 500;
   // Sur Amazon, le bouton est sur toutes les pages (il mène aux commandes) ; sur Cdiscount, seulement sur les commandes.
   // (Pas de souci avec nos cadres invisibles : les content scripts n'y tournent pas, all_frames est faux.)
   if (!onOrders && SITE !== 'amazon') return;
@@ -52,12 +58,18 @@
           const d = f.contentDocument;
           if (!d) { f.remove(); return reject(new Error('Page inaccessible.')); }
           if (/signin/.test(d.location.href)) { f.remove(); return reject(new Error('Tu n\'es pas connecté. Connecte-toi puis relance.')); }
+          // Version mobile d'Amazon : ni montants, ni numéros visibles, ni liste des années. Seule la version ordinateur marche.
+          if (d.documentElement.classList.contains('a-mobile')) {
+            f.remove();
+            return reject(new Error('Amazon t\'envoie sa version mobile, qui ne montre pas les montants. Sur iPhone : « aA » dans la barre d\'adresse (menu ⋯ dans Orion) → « Demander le site pour ordinateur », puis relance.'));
+          }
           if (d.querySelector('form[action*="aptcha"]')) {
             f.remove();
             return reject(new Error('Amazon demande une vérification (captcha). Remplis-la dans un onglet puis relance.'));
           }
           if (ready(d) || Date.now() - t0 > timeout) {
-            const out = { orders: amazonOrders(d), count: Number((/(\d+)\s+commandes?\s+pass/i.exec(d.body?.innerText || '') || [])[1]) || 0 };
+            const out = { orders: amazonOrders(d), count: Number((/(\d+)\s+commandes?\s+pass/i.exec(d.body?.innerText || '') || [])[1]) || 0,
+              options: [...d.querySelectorAll('select option')].map(o => o.value) };
             f.remove();
             return resolve(out);
           }
@@ -86,7 +98,9 @@
   async function scanAmazon(say, full) {
     const orders = new Map();
     const prevOrders = (await ext.storage.local.get('amazon')).amazon?.orders || [];
-    const opts = [...document.querySelectorAll('select option')].map(o => o.value);
+    let opts = [...document.querySelectorAll('select option')].map(o => o.value);
+    // Pas sur la page des commandes (favori lancé ailleurs) : la liste des années vient d'un cadre invisible.
+    if (!opts.some(v => /^year-/.test(v))) opts = (await loadRendered('/your-orders/orders', cardsReady)).options;
     let filters = opts.filter(v => /^year-\d{4}$/.test(v));
     if (!filters.length) for (let y = new Date().getFullYear(); y >= 2000; y--) filters.push('year-' + y);
     if (opts.includes('archived')) filters.push('archived');
@@ -178,32 +192,76 @@
 
   // --- Widget (Shadow DOM : le style d'Amazon ne le touche pas, et inversement) ---
   const host = document.createElement('div');
-  host.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647';
+  // iPhone : calque plein écran transparent aux touchers (seuls la pastille et la feuille les reçoivent).
+  host.style.cssText = PHONE ? 'position:fixed;inset:0;z-index:2147483647;pointer-events:none'
+    : 'position:fixed;right:20px;bottom:20px;z-index:2147483647';
+  // "Site pour ordinateur" sur iPhone : la page fait ~980 px et est affichée réduite ; on agrandit le widget d'autant.
+  // shortcut: calculé une fois au chargement, pas recalculé si on tourne le téléphone.
+  if (PHONE && innerWidth > screen.width) host.style.zoom = String(innerWidth / screen.width);
   const root = host.attachShadow({ mode: 'open' });
   document.body.appendChild(host);
   let busy = false;
 
   const KEYS = ['amazon', 'cdiscount', 'discreet'];
+  const pill = o => pillHtml({ ...o, island: PHONE });
+
+  // Feuille iPhone : on la tire par le haut, elle suit le doigt ; lâchée assez bas ou assez vite, elle se range.
+  function sheetDrag(sheet) {
+    let y0 = null, dy = 0, hist = [];
+    sheet.addEventListener('pointerdown', e => {
+      if (!e.target.closest('.grab, .top') || e.target.closest('button')) return;
+      y0 = e.clientY; dy = 0; hist = [[e.timeStamp, e.clientY]];
+      try { sheet.setPointerCapture(e.pointerId); } catch {} // sans capture, le geste marche quand même tant que le doigt reste sur la feuille
+      sheet.style.transition = 'none';
+    });
+    sheet.addEventListener('pointermove', e => {
+      if (y0 == null) return;
+      dy = e.clientY - y0;
+      // vers le haut : résistance progressive (elle est déjà à fond)
+      sheet.style.transform = `translateY(${dy < 0 ? -12 * Math.log1p(-dy / 12) : dy}px)`;
+      hist.push([e.timeStamp, e.clientY]); if (hist.length > 5) hist.shift();
+    });
+    const release = () => {
+      if (y0 == null) return;
+      y0 = null;
+      const [ta, ya] = hist[0], [tb, yb] = hist[hist.length - 1];
+      const v = (yb - ya) / Math.max(1, tb - ta); // px/ms
+      if (dy + v * 150 > Math.min(160, sheet.offsetHeight / 3)) closeSheet(); // projection de l'élan
+      else { sheet.style.transition = 'transform .35s cubic-bezier(.32,.72,0,1)'; sheet.style.transform = ''; }
+    };
+    sheet.addEventListener('pointerup', release);
+    sheet.addEventListener('pointercancel', release);
+  }
+
+  function closeSheet() {
+    const sheet = root.querySelector('.sheet'), scrim = root.querySelector('.scrim');
+    if (!sheet || matchMedia('(prefers-reduced-motion: reduce)').matches) return showPill();
+    sheet.style.transition = 'transform .3s cubic-bezier(.32,.72,0,1)';
+    sheet.style.transform = 'translateY(100%)';
+    if (scrim) scrim.style.opacity = '0';
+    setTimeout(showPill, 280);
+  }
 
   async function showPill(sub = '') {
     // Si le stockage échoue, on affiche quand même le bouton plutôt que rien.
     const data = await ext.storage.local.get(KEYS).catch(() => ({}));
     if (data[SITE]?.orders?.length) {
       const sc = clientScore(statsOf([...(data.amazon?.orders || []), ...(data.cdiscount?.orders || [])]));
-      root.innerHTML = pillHtml({ act: 'open', title: `${sc.score} · ${sc.label}`, score: sc.score, sub });
+      root.innerHTML = pill({ act: 'open', title: `${sc.score} · ${sc.label}`, score: sc.score, sub });
     } else {
-      root.innerHTML = pillHtml({ act: 'scan', title: 'Analyser mes commandes', sub });
+      root.innerHTML = pill({ act: 'scan', title: 'Analyser mes commandes', sub });
     }
   }
 
   async function showWidget() {
     const data = await ext.storage.local.get(KEYS);
     const actions = SITE === 'amazon' ? [['scan', 'Actualiser'], ['full', 'Tout relire'], ['close']] : [['full', 'Relancer'], ['close']];
-    root.innerHTML = widgetHtml(data, actions, { discreet: data.discreet });
+    root.innerHTML = widgetHtml(data, actions, { discreet: data.discreet, sheet: PHONE });
+    if (PHONE) sheetDrag(root.querySelector('.sheet'));
   }
 
   const say = (text, ratio) => {
-    root.innerHTML = pillHtml({ title: 'Analyse en cours…', sub: text, progress: ratio == null ? true : ratio });
+    root.innerHTML = pill({ title: 'Analyse en cours…', sub: text, progress: ratio == null ? true : ratio });
   };
 
   async function scan(full) {
@@ -213,7 +271,8 @@
     say('Démarrage…', 0);
     try {
       const orders = await (SITE === 'amazon' ? scanAmazon : scanCdiscount)(say, full);
-      if (!orders.length) throw new Error('Aucune commande détectée sur cette page. La structure du site a peut-être changé.');
+      // Le navigateur dans le message : pour diagnostiquer une version du site qu'on n'a pas encore vue (ex. Orion sur iPhone).
+      if (!orders.length) throw new Error(`Aucune commande détectée. La structure du site a peut-être changé. (${navigator.userAgent.slice(0, 90)})`);
       await ext.storage.local.set({ [SITE]: { orders, scannedAt: Date.now(), seconds: Math.round((Date.now() - t0) / 1000) } });
       await showWidget();
     } catch (e) {
@@ -227,13 +286,13 @@
     if (act === 'scan') scan(false);
     else if (act === 'full') scan(true);
     else if (act === 'open') showWidget();
-    else if (act === 'close') showPill();
+    else if (act === 'close') PHONE ? closeSheet() : showPill();
     else if (act === 'go') location.href = '/your-orders/orders#bilan-scan';
     else if (act === 'discreet') ext.storage.local.get('discreet').then(d => ext.storage.local.set({ discreet: !d.discreet })).then(showWidget);
   });
 
   if (!onOrders) {
-    root.innerHTML = pillHtml({ act: 'go', title: 'Analyser mes commandes', sub: 'Ouvre « Vos commandes »' });
+    root.innerHTML = pill({ act: 'go', title: 'Analyser mes commandes', sub: 'Ouvre « Vos commandes »' });
   } else if (location.hash === '#bilan-scan') {
     history.replaceState(null, '', location.pathname + location.search); // pas de relance si tu actualises
     scan(false);

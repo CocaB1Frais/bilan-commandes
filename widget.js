@@ -45,7 +45,28 @@ const WIDGET_CSS = `
   .pill small { display: block; font-weight: 400; font-size: 11.5px; color: var(--mut); }
   .spin { animation: spin 1s linear infinite; transform-origin: center; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }`;
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+  /* --- iPhone : pastille "île" en haut, feuille qui monte du bas --- */
+  .pill, .w, .scrim { pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+  .pill.island { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%);
+    background: #000; color: #fff; padding: 6px 16px 6px 6px; min-height: 36px; box-sizing: border-box; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,.28); -webkit-backdrop-filter: none; backdrop-filter: none; animation: drop .45s cubic-bezier(.32,.72,0,1); }
+  .pill.island small { color: rgba(235,235,245,.6); white-space: normal; }
+  .pill.island:has(small) { border-radius: 22px; max-width: calc(100vw - 24px); width: max-content; } /* message long : l'île s'élargit en carte */
+  .pill.island:active { transform: translateX(-50%) scale(.96); transition: transform .1s ease-out; }
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.24); animation: fade .3s ease; transition: opacity .3s ease; }
+  .w.sheet { position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 86vh; max-height: 86dvh; border-radius: 22px 22px 0 0;
+    padding: 6px 20px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior: contain; font-size: 15px;
+    animation: up .42s cubic-bezier(.32,.72,0,1); box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
+  .sheet .grab { width: 36px; height: 5px; border-radius: 3px; background: var(--sep); margin: 2px auto 8px; }
+  .sheet .grab, .sheet .top { touch-action: none; cursor: grab; } /* glisser la feuille par le haut seulement */
+  .sheet .ic { width: 36px; height: 36px; border-radius: 18px; }
+  .sheet .btns button { padding: 13px; border-radius: 12px; }
+  .sheet .row { padding: 11px 0; } .sheet .mut, .sheet .fxd, .sheet ul, .sheet .foot { font-size: 13px; }
+  @keyframes up { from { transform: translateY(100%); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes drop { from { transform: translateX(-50%) translateY(-24px) scale(.6); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .w.sheet, .pill.island { animation: fade .2s ease; } }`;
 
 const icon = paths => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${paths}</svg>`;
 const EYE = '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
@@ -61,21 +82,23 @@ function ringSvg(value, size, stroke, color, cls = '') {
 }
 
 // Petit bouton flottant. score = anneau de note, progress = 0..1 (ou true = en cours sans pourcentage).
-function pillHtml({ act, title, sub = '', score = null, progress = null }) {
+// island = style iPhone (pastille noire en haut, comme la Dynamic Island).
+function pillHtml({ act, title, sub = '', score = null, progress = null, island = false }) {
   const icon = score != null ? ringSvg(score, 24, 4, scoreColor(score))
     : progress === true ? ringSvg(25, 24, 4, 'var(--acc)', 'spin')
       : progress != null ? ringSvg(progress * 100, 24, 4, 'var(--acc)')
         : '<span aria-hidden="true" style="font-size:18px;line-height:1">📦</span>';
   const tag = act ? 'button' : 'div';
-  return `<style>${WIDGET_CSS}</style><${tag} class="pill"${act ? ` data-act="${act}"` : ' role="status"'}>${icon}<span>${title}${sub ? `<small>${sub}</small>` : ''}</span></${tag}>`;
+  return `<style>${WIDGET_CSS}</style><${tag} class="pill${island ? ' island' : ''}"${act ? ` data-act="${act}"` : ' role="status"'}>${icon}<span>${title}${sub ? `<small>${sub}</small>` : ''}</span></${tag}>`;
 }
 
-// actions : [["scan","Actualiser"], ["full","Tout relire"], ["close"]] ; opts.discreet floute les montants.
+// actions : [["scan","Actualiser"], ["full","Tout relire"], ["close"]] ; opts.discreet floute les montants ;
+// opts.sheet = feuille iPhone (fond assombri + poignée).
 function widgetHtml(data, actions = [], opts = {}) {
   // Espace fine insécable → espace insécable normale : certaines polices de Firefox n'affichent pas la fine.
   const eur = (n, d = 0) => `<span class="amt">${n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: d, minimumFractionDigits: d }).replace(/ /g, ' ')}</span>`;
   const pct = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + ' %' : '–';
-  const head = `<style>${WIDGET_CSS}</style><div class="w${opts.discreet ? ' discreet' : ''}"><div class="top"><b>Bilan commandes</b>
+  const head = `<style>${WIDGET_CSS}</style>${opts.sheet ? '<div class="scrim" data-act="close"></div>' : ''}<div class="w${opts.discreet ? ' discreet' : ''}${opts.sheet ? ' sheet' : ''}"${opts.sheet ? ' role="dialog" aria-label="Bilan commandes"' : ''}>${opts.sheet ? '<div class="grab" aria-hidden="true"></div>' : ''}<div class="top"><b>Bilan commandes</b>
     <button class="ic" data-act="discreet" aria-label="${opts.discreet ? 'Afficher' : 'Masquer'} les montants" title="${opts.discreet ? 'Afficher' : 'Masquer'} les montants">${icon(EYE + (opts.discreet ? '<path d="M3 3l18 18"/>' : ''))}</button>` +
     (actions.some(a => a[0] === 'close') ? `<button class="ic" data-act="close" aria-label="Réduire" title="Réduire">${icon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>` : '') + '</div>';
   const btnList = actions.filter(a => a[0] !== 'close');

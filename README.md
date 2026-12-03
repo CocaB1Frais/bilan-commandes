@@ -20,6 +20,31 @@ Tout se passe dans ton navigateur : l'extension lit tes pages de commandes Amazo
 2. Ouvre `chrome://extensions`, active le **Mode développeur**.
 3. « Charger l'extension non empaquetée » → choisis le dossier.
 
+### 📱 iPhone
+
+Safari sur iPhone n'accepte pas l'import d'un fichier d'extension. Deux solutions **gratuites et permanentes**, sans Mac :
+
+**Étape commune, obligatoire** : sur iPhone, Amazon envoie une version mobile de ses pages qui **ne contient pas les montants**. Il faut demander la version ordinateur pour amazon.fr (le réglage est mémorisé pour ce site) :
+- **Safari** : sur amazon.fr, touche **« aA »** dans la barre d'adresse → **« Demander le site pour ordinateur »**.
+- **Orion** : menu **⋯** → **« Demander le site pour ordinateur »**.
+
+Le widget garde quand même son design iPhone (pastille en haut, feuille qui monte du bas, à glisser vers le bas pour fermer).
+
+**A. Orion — comme sur PC (bouton automatique)**
+1. Installe le navigateur gratuit **Orion** (App Store).
+2. Télécharge le zip de la [dernière release](../../releases/latest) sur ton iPhone.
+3. Dans Orion : menu **⋯** → **Extensions** → **+** → **depuis un fichier** → choisis le zip (si Orion le refuse, renomme-le en `.xpi`).
+4. Autorise l'extension sur **amazon.fr**, puis recharge la page.
+
+Le support des extensions dans Orion est encore en bêta : si quelque chose ne marche pas, utilise le favori ci-dessous.
+
+**B. Favori Safari — sans rien installer**
+1. Dans Safari, ajoute n'importe quelle page en favori (bouton Partager → **Ajouter un signet**), nomme-le « Bilan Commandes ».
+2. Ouvre tes signets → **Modifier** → touche le favori → remplace l'adresse par le texte de [`favori-a-copier.txt`](favori-a-copier.txt) (tout copier, d'un bloc).
+3. Sur amazon.fr (connecté, en version ordinateur), ouvre tes signets et touche **« Bilan Commandes »** : la pastille apparaît, touche-la pour lancer l'analyse.
+
+Le favori charge le code depuis une **version figée** de ce dépôt (`@v1.4`) : personne ne peut modifier ce qui tourne dans ta session Amazon sans que tu changes de favori. Les résultats restent dans Safari, sur ton iPhone.
+
 ## Utiliser
 
 1. Connecte-toi sur amazon.fr.
@@ -62,4 +87,5 @@ Résultat : **80+** excellent client · **65+** bon client · **45+** client moy
 - `content.js` : bouton, analyse des pages Amazon/Cdiscount.
 - `widget.js` : rendu du widget et du menu.
 - `background.js` : note sur l'icône.
+- `favori.js` + `favori-a-copier.txt` : favori Safari (iPhone), charge l'extension depuis un tag figé.
 - Tests : `node test.js`.

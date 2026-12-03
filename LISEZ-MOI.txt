@@ -10,7 +10,7 @@ INSTALLER SUR FIREFOX
 ---------------------
 1. Tape about:debugging#/runtime/this-firefox dans la barre d'adresse.
 2. Clique "Charger un module complémentaire temporaire...".
-3. Choisis le fichier Bilan-Commandes-v1.3.1.zip (pas besoin de le décompresser).
+3. Choisis le fichier Bilan-Commandes-v1.4.zip (pas besoin de le décompresser).
    Attention : Firefox l'enlève quand tu le fermes, il faudra refaire ces étapes.
 
 INSTALLER SUR CHROME / EDGE / BRAVE
@@ -19,6 +19,20 @@ INSTALLER SUR CHROME / EDGE / BRAVE
 2. Va sur chrome://extensions (ou edge://extensions), active "Mode développeur".
 3. Clique "Charger l'extension non empaquetée" et choisis ce dossier.
    Celle-ci reste installée même après fermeture du navigateur.
+
+IPHONE (gratuit, permanent, sans Mac)
+-------------------------------------
+Obligatoire : sur amazon.fr, demande la version ordinateur (la version mobile
+d'Amazon ne montre pas les montants) :
+  - Safari : "aA" dans la barre d'adresse > "Demander le site pour ordinateur".
+  - Orion  : menu ... > "Demander le site pour ordinateur".
+
+A. Orion (comme sur PC) : installe Orion (App Store), puis menu ... > Extensions
+   > + > depuis un fichier > choisis ce zip (renomme-le en .xpi si refusé).
+   Autorise l'extension sur amazon.fr et recharge la page.
+B. Favori Safari : crée un signet, puis remplace son adresse par le texte du
+   fichier favori-a-copier.txt (sur la page GitHub du projet). Sur amazon.fr,
+   touche ce signet : la pastille apparaît en haut.
 
 UTILISER
 --------

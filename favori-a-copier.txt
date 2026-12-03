@@ -1,0 +1,1 @@
+javascript:(function(){if(window.__bilanLoaded)return;fetch('https://cdn.jsdelivr.net/gh/CocaB1Frais/bilan-commandes@v1.4/favori.js').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(t){(0,eval)(t)}).catch(function(e){alert('Bilan Commandes : '+e.message)})})();
